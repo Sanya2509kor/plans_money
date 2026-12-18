@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Категории трат — Конвертик{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="icon-btn" href="{{ back_url }}" aria-label="К семье"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <h1 class="topbar__title">Категории трат</h1>
+  <a class="icon-btn icon-btn--accent" href="{% url 'budget:category_create' %}" aria-label="Добавить категорию" title="Добавить категорию"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></a>
+</header>
+
+<main class="page page--form" id="main">
+  <p class="form-hint">Категории нужны для трат и плана. Скрытая категория пропадает из выбора при вводе трат, но её история и прошлые планы сохраняются.</p>
+
+  <div class="card menu-list">
+    {% for c in categories_active %}
+    <a class="menu-item" href="{% url 'budget:category_edit' c.pk %}">
+      <span class="cat-ico" style="--c: {{ c.color }}" aria-hidden="true"><span>{{ c.emoji }}</span></span>
+      <span class="menu-item__text"><strong>{{ c.name }}</strong></span>
+      <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </a>
+    {% empty %}
+    <p class="empty-inline">Активных категорий нет — добавьте первую.</p>
+    {% endfor %}
+  </div>
+
+  {% if categories_archived %}
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">Скрытые <span>{{ categories_archived|length }}</span></h2>
+    </div>
+    <div class="card menu-list menu-list--muted">
+      {% for c in categories_archived %}
+      <a class="menu-item" href="{% url 'budget:category_edit' c.pk %}">
+        <span class="cat-ico" style="--c: {{ c.color }}" aria-hidden="true"><span>{{ c.emoji }}</span></span>
+        <span class="menu-item__text"><strong>{{ c.name }}</strong><small>не предлагается при вводе трат</small></span>
+        <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <a class="btn btn-soft btn-block" href="{% url 'budget:category_create' %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Добавить категорию</a>
+</main>
+{% endblock %}

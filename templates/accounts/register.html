@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — Конвертик{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block body %}
+<main class="auth" id="main">
+  <div class="auth__brand">
+    <a class="brand" href="{% url 'accounts:login' %}">
+      <span class="brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-mail"/></svg></span>
+      <span class="brand__name">Конвертик</span>
+    </a>
+    <p class="auth__tagline">Семейный бюджет, который всегда в кармане: траты, план на месяц и общие конверты.</p>
+  </div>
+
+  <form class="card auth__card" method="post" action="{% url 'accounts:register' %}" novalidate data-submit-once>
+    {% csrf_token %}
+    <h1 class="auth__title">Создайте аккаунт</h1>
+    <p class="auth__subtitle">Один аккаунт — для всей семьи. Начните с создания семьи или присоединитесь по коду.</p>
+
+    {% if form.non_field_errors %}
+    <div class="form-errors" role="alert">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}</div>
+    {% endif %}
+
+    <div class="field{% if form.name.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+      {{ form.name }}
+      {% if form.name.errors %}<p class="field__error" role="alert">{{ form.name.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if form.email.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.email.id_for_label }}">Email</label>
+      {{ form.email }}
+      {% if form.email.errors %}<p class="field__error" role="alert">{{ form.email.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if form.password1.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.password1.id_for_label }}">Пароль</label>
+      {{ form.password1 }}
+      {% if form.password1.help_text %}<p class="field__hint">{{ form.password1.help_text }}</p>{% endif %}
+      {% if form.password1.errors %}<p class="field__error" role="alert">{{ form.password1.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if form.password2.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.password2.id_for_label }}">Повторите пароль</label>
+      {{ form.password2 }}
+      {% if form.password2.errors %}<p class="field__error" role="alert">{{ form.password2.errors.0 }}</p>{% endif %}
+    </div>
+
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    <button class="btn btn-primary btn-block btn-lg" type="submit">Зарегистрироваться</button>
+
+    <p class="auth__switch">Уже есть аккаунт? <a class="link" href="{% url 'accounts:login' %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Войти</a></p>
+  </form>
+
+  <p class="auth__foot">Деньги под контролем — у всей семьи.</p>
+</main>
+{% endblock %}

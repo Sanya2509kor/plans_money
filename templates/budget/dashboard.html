@@ -1,0 +1,215 @@
+{% extends "budget/base.html" %}
+{% load budget_extras %}
+{% block title %}Обзор — {{ month_title }} — Конвертик{% endblock %}
+{% block page_content %}
+<header class="home-head">
+  <a class="avatar" href="{% url 'accounts:profile' %}" style="--avatar: {{ user.avatar_color }}" aria-label="Профиль: {{ user.name }}" title="Профиль">{{ user.initials }}</a>
+  <div class="home-head__hello">
+    <span class="eyebrow">{{ family.name }}</span>
+    <strong class="home-head__greet">{{ greeting }}, {{ user.short_name }} 👋</strong>
+  </div>
+  <button type="button" class="icon-btn" data-theme-toggle aria-label="Переключить светлую или тёмную тему" title="Светлая или тёмная тема">
+    <svg class="ico ico-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+    <svg class="ico ico-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+  </button>
+</header>
+
+{% include "partials/month_switcher.html" %}
+
+<section class="hero" aria-label="Баланс семьи">
+  <div class="hero__glow hero__glow--a" aria-hidden="true"></div>
+  <div class="hero__glow hero__glow--b" aria-hidden="true"></div>
+  <div class="hero__top">
+    <div class="hero__head">
+      <span class="hero__label">Сейчас в конвертах</span>
+      <span class="hero__badge">пополнения − траты</span>
+    </div>
+    <div class="hero__balance">{{ total_balance|money:currency }}</div>
+  </div>
+  <div class="hero__stats">
+    <div class="hero__stat">
+      <span class="hero__stat-label">Пополнено за {{ month_name_low }}</span>
+      <strong>{% if month_contributed %}+{% endif %}{{ month_contributed|money:currency }}</strong>
+    </div>
+    <div class="hero__stat">
+      <span class="hero__stat-label">Потрачено за {{ month_name_low }}</span>
+      <strong>{% if month_spent %}−{% endif %}{{ month_spent|money:currency }}</strong>
+    </div>
+  </div>
+</section>
+
+<div class="quick-actions">
+  <a class="quick-action quick-action--expense" href="{% url 'budget:expense_create' %}">
+    <span class="quick-action__ico" aria-hidden="true"><svg class="ico"><use href="#i-receipt"/></svg></span>
+    <span class="quick-action__text"><strong>Записать трату</strong><small>Продукты, кафе…</small></span>
+  </a>
+  <a class="quick-action quick-action--income" href="{% url 'budget:contribution_create' %}">
+    <span class="quick-action__ico" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span>
+    <span class="quick-action__text"><strong>Пополнить</strong><small>Касса или цель</small></span>
+  </a>
+</div>
+
+{% if members_count == 1 %}
+<a class="notice notice--accent" href="{% url 'budget:family' %}">
+  <span class="notice__ico" aria-hidden="true">👨‍👩‍👧‍👦</span>
+  <span class="notice__body">
+    <strong>Позовите семью в «Конвертик»</strong>
+    <small>Поделитесь кодом приглашения — и все увидят общий бюджет, траты и конверты</small>
+  </span>
+  <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+</a>
+{% endif %}
+
+{% if plan.has_plan %}
+<a class="card plan-mini{% if plan.is_over %} plan-mini--over{% elif plan.is_warning %} plan-mini--warn{% endif %}" href="{% url 'budget:plan' %}?month={{ month_param }}">
+  <div class="plan-mini__head">
+    <span class="eyebrow">План на {{ month_name_low }}</span>
+    <span class="plan-mini__pct">{{ plan.pct_label }}</span>
+  </div>
+  <div class="progress progress--lg {% if plan.is_over %}progress--danger{% elif plan.is_warning %}progress--warn{% endif %}"><span style="width: {{ plan.bar_width }}%"></span></div>
+  <div class="plan-mini__foot">
+    {% if plan.is_over %}
+    <span class="text-danger">Перерасход {{ plan.over_total|money:currency }}</span>
+    {% elif plan.allowance is not None %}
+    <span>Потрачено {{ plan.spent|money:currency }} из {{ plan.planned|money:currency }} · можно ещё {{ plan.allowance|money:currency }}/день</span>
+    {% else %}
+    <span>Потрачено {{ plan.spent|money:currency }} из {{ plan.planned|money:currency }}</span>
+    {% endif %}
+    <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+  </div>
+</a>
+{% else %}
+<a class="card plan-empty" href="{% url 'budget:plan_edit' %}?month={{ month_param }}">
+  <span class="plan-empty__ico" aria-hidden="true">🎯</span>
+  <span class="plan-empty__text">
+    <strong>Составьте план на {{ month_name_low }}</strong>
+    <small>Задайте лимиты по категориям — сайт покажет, сколько можно тратить в день</small>
+  </span>
+  <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+</a>
+{% endif %}
+
+<section class="section" aria-labelledby="daily-title">
+  <div class="section-head">
+    <h2 class="section-title" id="daily-title">По дням <span>{{ month_gen }}</span></h2>
+    <a class="link" href="{% url 'budget:calendar' %}?month={{ month_param }}">Календарь</a>
+  </div>
+  <div class="card card--pad">
+    {% if daily_has_data %}
+    <div class="bars" style="--days: {{ days_in_month }}" role="list" aria-label="Траты по дням месяца">
+      {% for d in daily %}
+      <a class="bar-col{% if d.is_today %} is-today{% endif %}{% if d.is_future %} is-future{% endif %}{% if d.is_peak %} is-peak{% endif %}" href="{% url 'budget:calendar' %}?month={{ month_param }}&day={{ d.iso }}" role="listitem" title="{{ d.day }} {{ month_gen }}: {% if d.amount %}{{ d.amount|money:currency }}{% else %}без трат{% endif %}" aria-label="{% if d.amount %}{{ d.day }} число: {{ d.amount|money:currency }}{% else %}{{ d.day }} число: без трат{% endif %}">
+        <span class="bar-track"><span class="bar-fill" style="height: {{ d.height }}%"></span></span>
+        <span class="bar-day">{% if d.show_label %}{{ d.day }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% if peak %}
+    <p class="bars-note">Пик трат — {{ peak.day }} {{ month_gen }}: <strong>{{ peak.amount|money:currency }}</strong></p>
+    {% endif %}
+    {% else %}
+    <div class="empty-state empty-state--sm">
+      <span class="empty-state__emoji" aria-hidden="true">📊</span>
+      <p class="empty-state__title">За {{ month_name_low }} трат пока нет</p>
+      <p class="empty-state__text">Добавьте первую трату — и здесь появится график по дням.</p>
+      <a class="btn btn-primary btn-sm" href="{% url 'budget:expense_create' %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Записать трату</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="cat-title">
+  <div class="section-head">
+    <h2 class="section-title" id="cat-title">На что потратили</h2>
+    {% if by_category %}
+    <span class="section-note">{{ month_spent|money:currency }} · {{ expenses_count }} {{ expenses_count|ru_plural:"трата,траты,трат" }}</span>
+    {% endif %}
+  </div>
+  {% if by_category %}
+  <div class="card cat-list">
+    {% for c in by_category_top %}
+    {% include "partials/category_row.html" with c=c %}
+    {% endfor %}
+    {% if by_category_more %}
+    <details class="more">
+      <summary>
+        <span>Показать ещё <em>{{ by_category_more|length }}</em></span>
+        <svg class="ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </summary>
+      <div class="cat-list__more">
+        {% for c in by_category_more %}
+        {% include "partials/category_row.html" with c=c %}
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card empty-state empty-state--sm">
+    <span class="empty-state__emoji" aria-hidden="true">🧾</span>
+    <p class="empty-state__title">Здесь появится, на что ушли деньги</p>
+    <p class="empty-state__text">Категории считаются автоматически по записанным тратам.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="section" aria-labelledby="members-title">
+  <div class="section-head">
+    <h2 class="section-title" id="members-title">Кто сколько потратил</h2>
+    <a class="link" href="{% url 'budget:family' %}?month={{ month_param }}">Подробнее</a>
+  </div>
+  <div class="card member-list">
+    {% for m in by_member %}
+    <div class="member-row{% if not m.is_current %} member-row--former{% endif %}">
+      <span class="avatar" style="--avatar: {{ m.user.avatar_color }}" aria-hidden="true">{{ m.user.initials }}</span>
+      <div class="member-row__main">
+        <div class="member-row__top">
+          <span class="member-row__name">{{ m.user.name }}{% if m.user_id == user.pk %} <em class="you-tag">вы</em>{% endif %}{% if not m.is_current %} <em class="tag tag--muted">бывший участник</em>{% endif %}</span>
+          <span class="member-row__amount">{{ m.spent|money:currency }}</span>
+        </div>
+        <div class="member-row__bar">
+          <div class="progress progress--sm" style="--bar: {{ m.user.avatar_color }}"><span style="width: {{ m.share_str }}%"></span></div>
+          <span class="member-row__share">{{ m.share_label }}</span>
+        </div>
+        {% if m.top_categories %}
+        <div class="member-row__chips">
+          {% for c in m.top_categories %}
+          <span class="chip chip--cat" style="--c: {{ c.color }}"><i aria-hidden="true"></i>{{ c.emoji }} {{ c.name }} · {{ c.total|money:currency }}</span>
+          {% endfor %}
+          {% if m.extra_categories_count %}<span class="chip">ещё {{ m.extra_categories_count }}</span>{% endif %}
+        </div>
+        {% endif %}
+        <p class="member-row__meta">Пополнено за месяц: <strong>+{{ m.contributed|money:currency }}</strong> · трат: {{ m.expense_count }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="recent-title">
+  <div class="section-head">
+    <h2 class="section-title" id="recent-title">Последние операции</h2>
+    <a class="link" href="{% url 'budget:expense_list' %}?month={{ month_param }}">Все траты</a>
+  </div>
+  {% if recent_ops %}
+  <div class="card ops">
+    {% for op in recent_ops %}
+    <a class="op" href="{{ op.edit_url }}">
+      <span class="op__ico" style="--c: {{ op.color }}" aria-hidden="true">{{ op.emoji }}</span>
+      <span class="op__main">
+        <span class="op__title">{{ op.title }}</span>
+        <span class="op__sub">{{ op.member_name }}{% if op.subtitle %} · {{ op.subtitle }}{% endif %} · {{ op.date_short }}</span>
+      </span>
+      <span class="op__amount{% if op.is_income %} op__amount--income{% endif %}">{% if op.is_income %}+{% else %}−{% endif %}{{ op.amount|money:currency }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty-state empty-state--sm">
+    <span class="empty-state__emoji" aria-hidden="true">✨</span>
+    <p class="empty-state__title">Операций пока нет</p>
+    <p class="empty-state__text">Запишите первую трату или пополните конверт — всё появится в этой ленте.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

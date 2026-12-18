@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load budget_extras %}
+{% block title %}{% if envelope %}Изменить конверт{% else %}Новый конверт{% endif %} — Конвертик{% endblock %}
+{% block body_class %}has-save-bar{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="icon-btn" href="{{ back_url }}" aria-label="Назад"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <h1 class="topbar__title">{% if envelope %}Изменить конверт{% else %}Новый конверт{% endif %}</h1>
+  {% if envelope and can_delete %}
+  <a class="icon-btn icon-btn--danger" href="{% url 'budget:envelope_delete' envelope.pk %}" aria-label="Удалить конверт" title="Удалить конверт"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></a>
+  {% else %}
+  <span class="topbar__spacer"></span>
+  {% endif %}
+</header>
+
+<main class="page page--form" id="main">
+  <form class="form" method="post" action="" id="envelope-form" novalidate data-submit-once>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="form-errors" role="alert">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}</div>
+    {% endif %}
+
+    <section class="form-section" aria-labelledby="env-main-title">
+      <h2 class="form-section__title" id="env-main-title">Основное</h2>
+      <div class="field{% if form.name.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.name.id_for_label }}">Название</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p class="field__error" role="alert">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field{% if form.emoji.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.emoji.id_for_label }}">Значок</label>
+        <div class="emoji-row">
+          <span class="emoji-preview" data-emoji-preview aria-hidden="true">{{ form.emoji.value|default:"✉️" }}</span>
+          {{ form.emoji }}
+        </div>
+        <div class="emoji-presets" role="group" aria-label="Готовые значки">
+          {% for e in emoji_presets %}
+          <button type="button" class="emoji-btn" data-emoji-set="{{ e }}" data-emoji-target="{{ form.emoji.id_for_label }}" aria-label="Выбрать значок {{ e }}">{{ e }}</button>
+          {% endfor %}
+        </div>
+        {% if form.emoji.errors %}<p class="field__error" role="alert">{{ form.emoji.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field{% if form.color.errors %} has-error{% endif %}">
+        <span class="field__label" id="color-label">Цвет</span>
+        <div class="swatches" role="radiogroup" aria-labelledby="color-label">
+          {% for radio in form.color %}
+          <label class="swatch" style="--c: {{ radio.data.value }}" title="{{ radio.data.value }}">
+            {{ radio.tag }}<span class="swatch__dot" aria-hidden="true"></span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if form.color.errors %}<p class="field__error" role="alert">{{ form.color.errors.0 }}</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="env-goal-title">
+      <h2 class="form-section__title" id="env-goal-title">Цель и описание</h2>
+      <div class="field{% if form.goal_amount.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.goal_amount.id_for_label }}">Цель накоплений <span class="field__optional">необязательно</span></label>
+        <div class="money-input">
+          <input class="input money-input__field" type="text" name="goal_amount" id="{{ form.goal_amount.id_for_label }}" value="{{ form.goal_amount.value|input_amount }}" inputmode="decimal" autocomplete="off" placeholder="Например, 120000">
+          <span class="money-input__cur" aria-hidden="true">{{ currency }}</span>
+        </div>
+        <p class="field__hint">Если указать цель, «Конвертик» покажет прогресс накоплений и сколько осталось до неё.</p>
+        {% if form.goal_amount.errors %}<p class="field__error" role="alert">{{ form.goal_amount.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field{% if form.note.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.note.id_for_label }}">Заметка <span class="field__optional">необязательно</span></label>
+        {{ form.note }}
+        {% if form.note.errors %}<p class="field__error" role="alert">{{ form.note.errors.0 }}</p>{% endif %}
+      </div>
+      {% if envelope and not can_delete %}
+      <p class="field__hint">{% if envelope.is_default %}Основной конверт удалить нельзя — он всегда под рукой у семьи.{% else %}В конверте уже есть пополнения или траты, поэтому удалить его нельзя.{% endif %}</p>
+      {% endif %}
+    </section>
+  </form>
+</main>
+
+<div class="save-bar">
+  <button class="btn btn-primary btn-block btn-lg" type="submit" form="envelope-form"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> {% if envelope %}Сохранить конверт{% else %}Создать конверт{% endif %}</button>
+</div>
+{% endblock %}

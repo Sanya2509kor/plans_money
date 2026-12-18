@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load budget_extras %}
+{% block title %}Настройки семьи — Конвертик{% endblock %}
+{% block body_class %}has-save-bar{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="icon-btn" href="{{ back_url }}" aria-label="К семье"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <h1 class="topbar__title">Настройки семьи</h1>
+  <span class="topbar__spacer"></span>
+</header>
+
+<main class="page page--form" id="main">
+  <form class="form" method="post" action="" id="family-settings-form" novalidate data-submit-once>
+    {% csrf_token %}
+    <section class="form-section" aria-labelledby="main-settings-title">
+      <h2 class="form-section__title" id="main-settings-title">Основное</h2>
+      <div class="field{% if form.name.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.name.id_for_label }}">Название семьи</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p class="field__error" role="alert">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field{% if form.currency.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.currency.id_for_label }}">Валюта</label>
+        <div class="select-wrap">
+          {{ form.currency }}
+          <svg class="ico select-wrap__ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </div>
+        <p class="field__hint">Символ валюты показывается во всех суммах. Уже записанные суммы не пересчитываются.</p>
+        {% if form.currency.errors %}<p class="field__error" role="alert">{{ form.currency.errors.0 }}</p>{% endif %}
+      </div>
+    </section>
+  </form>
+
+  <section class="form-section" aria-labelledby="invite-settings-title">
+    <h2 class="form-section__title" id="invite-settings-title">Код приглашения</h2>
+    <div class="card invite-card invite-card--flat">
+      <div class="invite-card__code-row">
+        <code class="invite-code">{{ family.invite_code }}</code>
+        <button type="button" class="btn btn-soft btn-sm" data-copy="{{ family.invite_code }}" data-copy-toast="Код приглашения скопирован"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Копировать</button>
+      </div>
+      <form method="post" action="{% url 'budget:family_invite_regenerate' %}" data-confirm="Создать новый код приглашения? Старый код сразу перестанет работать, и присоединиться по нему будет нельзя.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-soft btn-block"><svg class="ico" aria-hidden="true"><use href="#i-rotate"/></svg> Обновить код приглашения</button>
+      </form>
+      <p class="field__hint">Если старый код попал к посторонним, обновите его и отправьте новый близким.</p>
+    </div>
+  </section>
+</main>
+
+<div class="save-bar">
+  <button class="btn btn-primary btn-block btn-lg" type="submit" form="family-settings-form"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Сохранить настройки</button>
+</div>
+{% endblock %}

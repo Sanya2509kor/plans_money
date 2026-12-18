@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load budget_extras %}
+{% block title %}План на {{ month_name_low }} — Конвертик{% endblock %}
+{% block body_class %}has-save-bar{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="icon-btn" href="{{ back_url }}" aria-label="Назад"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <h1 class="topbar__title">План на {{ month_name_low }}</h1>
+  <span class="topbar__spacer"></span>
+</header>
+
+<main class="page page--form" id="main">
+  <form class="form" method="post" action="{% url 'budget:plan_edit' %}" id="plan-form" novalidate data-submit-once>
+    {% csrf_token %}
+    <input type="hidden" name="month" value="{{ month_param }}">
+    <p class="form-hint">Укажите лимит для каждой категории. Пустое поле или 0 — категория не входит в план. Суммы, уже потраченные в этом месяце, показаны под названием.</p>
+
+    <div class="card plan-edit-list">
+      {% for row in rows %}
+      <div class="plan-edit-row{% if row.field.errors %} has-error{% endif %}" id="cat-{{ row.category.pk }}">
+        <label class="plan-edit-row__label" for="{{ row.field.id_for_label }}">
+          <span class="cat-ico cat-ico--sm" style="--c: {{ row.category.color }}" aria-hidden="true"><span>{{ row.category.emoji }}</span></span>
+          <span class="plan-edit-row__name">
+            {{ row.category.name }}
+            <small>Потрачено: {{ row.spent|money:currency }}</small>
+          </span>
+        </label>
+        <div class="money-input{% if row.field.errors %} has-error{% endif %}">
+          <input class="input money-input__field" type="text" name="{{ row.field.html_name }}" id="{{ row.field.id_for_label }}" value="{{ row.field.value|input_amount }}" inputmode="decimal" autocomplete="off" placeholder="0"{% if row.field.errors %} aria-invalid="true" aria-describedby="{{ row.field.id_for_label }}-err"{% endif %}>
+          <span class="money-input__cur" aria-hidden="true">{{ currency }}</span>
+        </div>
+        {% if row.field.errors %}<p class="field__error" id="{{ row.field.id_for_label }}-err" role="alert">{{ row.field.errors.0 }}</p>{% endif %}
+      </div>
+      {% empty %}
+      <div class="empty-state empty-state--sm">
+        <span class="empty-state__emoji" aria-hidden="true">🏷️</span>
+        <p class="empty-state__title">Нет активных категорий</p>
+        <p class="empty-state__text">Добавьте категории в разделе «Семья» — организатор может сделать это в любой момент.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </form>
+</main>
+
+<div class="save-bar">
+  <button class="btn btn-primary btn-block btn-lg" type="submit" form="plan-form"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Сохранить план</button>
+</div>
+{% endblock %}

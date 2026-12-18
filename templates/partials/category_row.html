@@ -1,0 +1,14 @@
+{% load budget_extras %}
+<div class="cat-row">
+  <span class="cat-ico" style="--c: {{ c.color }}"><span>{{ c.emoji }}</span></span>
+  <div class="cat-row__main">
+    <div class="cat-row__top">
+      <span class="cat-row__name">{{ c.name }}</span>
+      <span class="cat-row__amount">{{ c.total|money:currency }}</span>
+    </div>
+    <div class="cat-row__bottom">
+      <div class="progress progress--sm" style="--bar: {{ c.color }}"><span style="width: {{ c.bar_width }}%"></span></div>
+      <span class="cat-row__share">{{ c.share_label }} · {{ c.count }} {{ c.count|ru_plural:"трата,траты,трат" }}</span>
+    </div>
+  </div>
+</div>

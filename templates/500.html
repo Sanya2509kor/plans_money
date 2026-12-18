@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Что-то пошло не так — Конвертик{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block body %}
+<main class="auth" id="main">
+  <div class="card error-page">
+    <span class="error-page__code">500</span>
+    <h1 class="error-page__title">Что-то пошло не так</h1>
+    <p class="error-page__text">На сервере произошла ошибка. Мы уже знаем о проблеме — попробуйте обновить страницу через минуту.</p>
+    <div class="error-page__actions">
+      <a class="btn btn-primary btn-block" href="/">На главную</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

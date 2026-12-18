@@ -1,0 +1,31 @@
+<dialog id="quick-sheet" class="sheet" aria-labelledby="quick-sheet-title">
+  <div class="sheet__head">
+    <h2 class="sheet__title" id="quick-sheet-title">Что добавить?</h2>
+    <button type="button" class="icon-btn" data-sheet-close aria-label="Закрыть">
+      <svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>
+    </button>
+  </div>
+  <div class="sheet__actions">
+    <a class="sheet-action" href="{% url 'budget:expense_create' %}">
+      <span class="sheet-action__ico sheet-action__ico--expense" aria-hidden="true">
+        <svg class="ico"><use href="#i-receipt"/></svg>
+      </span>
+      <span class="sheet-action__text">
+        <strong>Трата</strong>
+        <small>Записать, на что ушли деньги</small>
+      </span>
+      <svg class="ico sheet-action__arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </a>
+    <a class="sheet-action" href="{% url 'budget:contribution_create' %}">
+      <span class="sheet-action__ico sheet-action__ico--income" aria-hidden="true">
+        <svg class="ico"><use href="#i-plus"/></svg>
+      </span>
+      <span class="sheet-action__text">
+        <strong>Пополнить конверт</strong>
+        <small>Добавить деньги в общую копилку</small>
+      </span>
+      <svg class="ico sheet-action__arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </a>
+  </div>
+  <button type="button" class="btn btn-ghost btn-block" data-sheet-close>Отмена</button>
+</dialog>

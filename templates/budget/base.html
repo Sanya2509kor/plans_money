@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body_class %}with-nav{% endblock %}
+{% block body %}
+<main class="page" id="main">
+  {% block page_content %}{% endblock %}
+</main>
+{% include "partials/bottom_nav.html" %}
+{% block fab %}{% if not hide_fab %}{% include "partials/fab.html" %}{% endif %}{% endblock %}
+{% if not hide_fab %}{% include "partials/quick_sheet.html" %}{% endif %}
+{% endblock %}

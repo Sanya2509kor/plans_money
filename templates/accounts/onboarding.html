@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Начало работы — Конвертик{% endblock %}
+{% block body_class %}auth-body auth-body--wide{% endblock %}
+{% block body %}
+<main class="auth" id="main">
+  <div class="auth__top">
+    <span class="brand">
+      <span class="brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-mail"/></svg></span>
+      <span class="brand__name">Конвертик</span>
+    </span>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-sm"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> Выйти</button>
+    </form>
+  </div>
+
+  <div class="auth__intro">
+    <h1 class="auth__title">{{ greeting }}, {{ user.short_name }}! 👋</h1>
+    <p class="auth__subtitle">Остался один шаг: создайте новую семью или присоединитесь к уже существующей по коду приглашения.</p>
+  </div>
+
+  <section class="card onboarding-card{% if not prefill_code and not join_form.errors %} is-highlight{% endif %}"{% if not prefill_code and not join_form.errors %} data-autofocus{% endif %} aria-labelledby="create-title">
+    <h2 class="onboarding-card__title" id="create-title"><span class="onboarding-card__ico" aria-hidden="true">🏡</span> Создать новую семью</h2>
+    <p class="onboarding-card__text">Вы станете организатором: сможете настраивать категории, конверты и приглашать близких. Категории и основной конверт «Конвертик» создаст сам.</p>
+    <form class="form" method="post" action="{% url 'accounts:onboarding' %}" novalidate data-submit-once>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create">
+      <div class="field{% if create_form.family_name.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ create_form.family_name.id_for_label }}">{{ create_form.family_name.label }}</label>
+        {{ create_form.family_name }}
+        {% if create_form.family_name.errors %}<p class="field__error" role="alert">{{ create_form.family_name.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field{% if create_form.currency.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ create_form.currency.id_for_label }}">{{ create_form.currency.label }}</label>
+        <div class="select-wrap">
+          {{ create_form.currency }}
+          <svg class="ico select-wrap__ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </div>
+        {% if create_form.currency.errors %}<p class="field__error" role="alert">{{ create_form.currency.errors.0 }}</p>{% endif %}
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Создать семью</button>
+    </form>
+  </section>
+
+  <div class="onboarding-or" aria-hidden="true"><span>или</span></div>
+
+  <section class="card onboarding-card{% if prefill_code or join_form.errors %} is-highlight{% endif %}"{% if prefill_code or join_form.errors %} data-autofocus{% endif %} aria-labelledby="join-title">
+    <h2 class="onboarding-card__title" id="join-title"><span class="onboarding-card__ico" aria-hidden="true">🔑</span> Присоединиться по коду</h2>
+    <p class="onboarding-card__text">Попросите у организатора семьи код приглашения из 8 символов. Он показан в разделе «Семья» у любого участника.</p>
+    <form class="form" method="post" action="{% url 'accounts:onboarding' %}" novalidate data-submit-once>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="join">
+      <div class="field{% if join_form.code.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ join_form.code.id_for_label }}">{{ join_form.code.label }}</label>
+        {{ join_form.code }}
+        {% if join_form.code.errors %}<p class="field__error" role="alert">{{ join_form.code.errors.0 }}</p>{% endif %}
+      </div>
+      <button class="btn btn-soft btn-block btn-lg" type="submit">Присоединиться к семье</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

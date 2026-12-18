@@ -1,0 +1,147 @@
+{% extends "budget/base.html" %}
+{% load budget_extras %}
+{% block title %}План на {{ month_name_low }} — Конвертик{% endblock %}
+{% block page_content %}
+<header class="tab-head">
+  <div>
+    <span class="eyebrow">Бюджет на месяц</span>
+    <h1 class="page-title">План</h1>
+  </div>
+  <div class="tab-head__actions">
+    <a class="icon-btn" href="{% url 'budget:plan_edit' %}?month={{ month_param }}" aria-label="Изменить план" title="Изменить план"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></a>
+  </div>
+</header>
+
+{% include "partials/month_switcher.html" %}
+
+{% if plan.has_plan %}
+<section class="card plan-hero{% if plan.is_over %} plan-hero--over{% endif %}" aria-label="Итоги плана">
+  <div class="plan-hero__top">
+    <div class="ring{% if plan.is_over %} ring--danger{% elif plan.is_warning %} ring--warn{% endif %}" style="--p: {{ plan.ring_pct }}">
+      <div class="ring__inner">
+        <strong>{{ plan.pct_int }}%</strong>
+        <span>плана</span>
+      </div>
+    </div>
+    <div class="plan-hero__sums">
+      <span class="eyebrow">Потрачено из плана</span>
+      <div class="plan-hero__spent">{{ plan.spent|money:currency }}</div>
+      <div class="plan-hero__plan">из {{ plan.planned|money:currency }}</div>
+    </div>
+  </div>
+
+  <div class="progress progress--lg {% if plan.is_over %}progress--danger{% elif plan.is_warning %}progress--warn{% endif %}"><span style="width: {{ plan.bar_width }}%"></span></div>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <span class="stat__label">{% if plan.is_over %}Перерасход{% else %}Осталось{% endif %}</span>
+      <strong class="stat__value{% if plan.is_over %} text-danger{% endif %}">{% if plan.is_over %}−{{ plan.over_total|money:currency }}{% else %}{{ plan.remaining|money:currency }}{% endif %}</strong>
+    </div>
+    <div class="stat">
+      <span class="stat__label">Траты без плана</span>
+      <strong class="stat__value">{{ plan.unbudgeted|money:currency }}</strong>
+    </div>
+    <div class="stat">
+      <span class="stat__label">{% if plan.allowance_days %}Можно в день{% else %}На день{% endif %}</span>
+      <strong class="stat__value stat__value--accent">{% if plan.allowance is not None %}{{ plan.allowance|money:currency }}{% else %}—{% endif %}</strong>
+    </div>
+  </div>
+
+  {% if plan.allowance_days and plan.allowance is not None %}
+  <p class="plan-hero__hint">Остаток распределён на {{ plan.allowance_days }} {{ plan.allowance_days|ru_plural:"день,дня,дней" }} до конца месяца — примерно столько можно тратить ежедневно.</p>
+  {% elif plan.is_over %}
+  <p class="plan-hero__hint plan-hero__hint--danger">План на {{ month_name_low }} превышен на {{ plan.over_total|money:currency }}. Стоит сократить расходы или поправить сам план.</p>
+  {% elif plan.remaining == 0 and plan.spent > 0 %}
+  <p class="plan-hero__hint">План израсходован полностью — остаток на месяц нулевой.</p>
+  {% endif %}
+
+  <a class="btn btn-primary btn-block" href="{% url 'budget:plan_edit' %}?month={{ month_param }}"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg> Изменить план</a>
+</section>
+{% else %}
+<section class="card empty-state plan-empty-card">
+  <span class="empty-state__emoji" aria-hidden="true">🎯</span>
+  <p class="empty-state__title">Плана на {{ month_name_low }} пока нет</p>
+  <p class="empty-state__text">Укажите, сколько планируете потратить по категориям. «Конвертик» посчитает остаток и подскажет, сколько можно тратить в день.</p>
+  <div class="empty-state__actions">
+    <a class="btn btn-primary" href="{% url 'budget:plan_edit' %}?month={{ month_param }}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Составить план</a>
+    {% if plan.can_copy_previous %}
+    <form method="post" action="{% url 'budget:plan_copy' %}" data-submit-once>
+      {% csrf_token %}
+      <input type="hidden" name="month" value="{{ month_param }}">
+      <button class="btn btn-soft" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Взять план за {{ prev_month_name_low }}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if plan.rows %}
+<section class="section" aria-labelledby="plan-rows-title">
+  <div class="section-head">
+    <h2 class="section-title" id="plan-rows-title">По категориям</h2>
+    {% if plan.has_plan %}<span class="section-note">{{ plan.planned|money:currency }} в плане</span>{% endif %}
+  </div>
+  <div class="card plan-list">
+    {% for row in plan.rows %}
+    <a class="plan-row{% if row.is_over %} plan-row--over{% endif %}" id="cat-{{ row.category.pk }}" href="{% url 'budget:plan_edit' %}?month={{ month_param }}#cat-{{ row.category.pk }}">
+      <span class="cat-ico" style="--c: {{ row.category.color }}" aria-hidden="true"><span>{{ row.category.emoji }}</span></span>
+      <span class="plan-row__main">
+        <span class="plan-row__top">
+          <span class="plan-row__name">{{ row.category.name }}{% if row.category.is_archived %} <em class="tag tag--muted">скрыта</em>{% endif %}</span>
+          <span class="plan-row__amount">{% if row.has_plan %}{{ row.spent|money:currency }} <small>из {{ row.plan|money:currency }}</small>{% else %}{{ row.spent|money:currency }} <small>без плана</small>{% endif %}</span>
+        </span>
+        {% if row.has_plan %}
+        <span class="progress progress--sm {% if row.is_over %}progress--danger{% elif row.is_warning %}progress--warn{% endif %}"><span style="width: {{ row.bar_width }}%"></span></span>
+        {% endif %}
+        <span class="plan-row__foot">
+          {% if row.has_plan %}
+            {% if row.is_over %}
+            <span class="text-danger">Перерасход {{ row.over_amount|money:currency }}</span>
+            {% else %}
+            <span>Осталось {{ row.remaining|money:currency }}</span>
+            {% endif %}
+            <span>{{ row.pct_label }}{% if row.count %} · {{ row.count }} {{ row.count|ru_plural:"трата,траты,трат" }}{% endif %}</span>
+          {% else %}
+            <span class="muted">Лимит не задан</span>
+            <span>{{ row.count }} {{ row.count|ru_plural:"трата,траты,трат" }}</span>
+          {% endif %}
+        </span>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if plan.idle_categories %}
+<section class="section">
+  <details class="more more--card card">
+    <summary>
+      <span>Категории без плана и трат <em>{{ plan.idle_categories|length }}</em></span>
+      <svg class="ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+    </summary>
+    <div class="idle-list">
+      {% for c in plan.idle_categories %}
+      <a class="idle-item" href="{% url 'budget:plan_edit' %}?month={{ month_param }}#cat-{{ c.pk }}">
+        <span class="cat-ico cat-ico--sm" style="--c: {{ c.color }}" aria-hidden="true"><span>{{ c.emoji }}</span></span>
+        <span class="idle-item__name">{{ c.name }}</span>
+        <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+      </a>
+      {% endfor %}
+    </div>
+  </details>
+</section>
+{% endif %}
+
+{% if not plan.has_plan and plan.rows %}
+<section class="section">
+  <div class="card notice">
+    <span class="notice__ico" aria-hidden="true">💡</span>
+    <span class="notice__body">
+      <strong>Траты уже есть, а плана нет</strong>
+      <small>На {{ month_name_low }} потрачено {{ plan.spent|money:currency }}. Составьте план — и «Конвертик» покажет, где перерасход.</small>
+    </span>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

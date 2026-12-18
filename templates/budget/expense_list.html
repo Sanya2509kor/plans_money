@@ -1,0 +1,123 @@
+{% extends "budget/base.html" %}
+{% load budget_extras %}
+{% block title %}Траты — {{ month_title }} — Конвертик{% endblock %}
+{% block page_content %}
+<header class="tab-head">
+  <div>
+    <span class="eyebrow">Расходы семьи</span>
+    <h1 class="page-title">Траты</h1>
+  </div>
+  <div class="tab-head__actions">
+    <a class="icon-btn" href="{% url 'budget:calendar' %}?month={{ month_param }}" aria-label="Календарь трат" title="Календарь трат"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg></a>
+    <a class="icon-btn icon-btn--accent" href="{% url 'budget:expense_create' %}" aria-label="Добавить трату" title="Добавить трату"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></a>
+  </div>
+</header>
+
+{% include "partials/month_switcher.html" %}
+
+<div class="summary-strip">
+  <div>
+    <span class="summary-strip__label">{% if has_filters %}По выбранному фильтру{% else %}Всего за {{ month_name_low }}{% endif %}</span>
+    <strong class="summary-strip__value">{{ filtered_total|money:currency }}</strong>
+  </div>
+  <span class="summary-strip__count">{{ filtered_count }} {{ filtered_count|ru_plural:"трата,траты,трат" }}</span>
+</div>
+
+<div class="chip-scroll" role="group" aria-label="Фильтр по участнику">
+  <a class="filter-chip{% if not selected_member %} is-active{% endif %}" href="{% query_replace member=None %}"{% if not selected_member %} aria-current="true"{% endif %}>Все</a>
+  {% for m in filter_members %}
+  <a class="filter-chip{% if selected_member == m.pk %} is-active{% endif %}" href="{% query_replace member=m.pk %}"{% if selected_member == m.pk %} aria-current="true"{% endif %}>{{ m.short_name }}</a>
+  {% endfor %}
+</div>
+
+<details class="filters"{% if advanced_filters_count %} open{% endif %}>
+  <summary class="filters__toggle">
+    <span class="filters__toggle-text"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg> Поиск и фильтры{% if advanced_filters_count %} <em class="badge">{{ advanced_filters_count }}</em>{% endif %}</span>
+    <svg class="ico filters__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+  </summary>
+  <form class="filters__form card" method="get" action="{% url 'budget:expense_list' %}">
+    <input type="hidden" name="month" value="{{ month_param }}">
+    {% if selected_member %}<input type="hidden" name="member" value="{{ selected_member }}">{% endif %}
+    <div class="field field--compact">
+      <label class="field__label" for="f-q">Поиск по комментарию</label>
+      <div class="input-icon">
+        <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+        <input class="input" id="f-q" type="search" name="q" value="{{ query }}" placeholder="Магазин, комментарий, участник" maxlength="100" autocomplete="off">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field field--compact">
+        <label class="field__label" for="f-cat">Категория</label>
+        <div class="select-wrap">
+          <select class="select" id="f-cat" name="category">
+            <option value="">Все категории</option>
+            {% for c in all_categories %}
+            <option value="{{ c.pk }}"{% if selected_category == c.pk %} selected{% endif %}>{{ c.emoji }} {{ c.name }}{% if c.is_archived %} (скрыта){% endif %}</option>
+            {% endfor %}
+          </select>
+          <svg class="ico select-wrap__ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </div>
+      </div>
+      <div class="field field--compact">
+        <label class="field__label" for="f-env">Конверт</label>
+        <div class="select-wrap">
+          <select class="select" id="f-env" name="envelope">
+            <option value="">Все конверты</option>
+            {% for e in all_envelopes %}
+            <option value="{{ e.pk }}"{% if selected_envelope == e.pk %} selected{% endif %}>{{ e.emoji }} {{ e.name }}</option>
+            {% endfor %}
+          </select>
+          <svg class="ico select-wrap__ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="filters__actions">
+      <button class="btn btn-primary btn-sm" type="submit">Применить</button>
+      {% if has_filters %}<a class="btn btn-ghost btn-sm" href="{% url 'budget:expense_list' %}?month={{ month_param }}">Сбросить всё</a>{% endif %}
+    </div>
+  </form>
+</details>
+
+{% if groups %}
+<div class="day-groups">
+  {% for g in groups %}
+  <section class="day-group" aria-label="Траты за {{ g.title }}">
+    <div class="day-group__head">
+      <div class="day-group__title">
+        <strong>{{ g.title }}</strong>
+        {% if g.relative %}<span class="tag tag--accent">{{ g.relative }}</span>{% endif %}
+        <span class="day-group__weekday">{{ g.weekday }}</span>
+      </div>
+      <span class="day-group__total">{{ g.total|money:currency }}</span>
+    </div>
+    <div class="card ops">
+      {% for e in g.items %}
+      <a class="op" href="{% url 'budget:expense_edit' e.pk %}?next={{ request.get_full_path|urlencode }}">
+        <span class="op__ico" style="--c: {{ e.category.color }}" aria-hidden="true">{{ e.category.emoji }}</span>
+        <span class="op__main">
+          <span class="op__title">{{ e.comment|default:e.category.name }}</span>
+          <span class="op__sub">{{ e.member.name }}{% if e.comment %} · {{ e.category.name }}{% endif %} · {{ e.envelope.emoji }} {{ e.envelope.name }}</span>
+        </span>
+        <span class="op__amount">−{{ e.amount|money:currency }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% elif has_filters %}
+<div class="card empty-state">
+  <span class="empty-state__emoji" aria-hidden="true">🔍</span>
+  <p class="empty-state__title">Ничего не нашлось</p>
+  <p class="empty-state__text">Попробуйте изменить запрос или сбросить фильтры — возможно, траты записаны в другом месяце.</p>
+  <a class="btn btn-soft btn-sm" href="{% url 'budget:expense_list' %}?month={{ month_param }}">Сбросить фильтры</a>
+</div>
+{% else %}
+<div class="card empty-state">
+  <span class="empty-state__emoji" aria-hidden="true">🧾</span>
+  <p class="empty-state__title">В {{ month_in }} трат ещё нет</p>
+  <p class="empty-state__text">Запишите первую трату — она сразу появится в списке, в календаре и в статистике семьи.</p>
+  <a class="btn btn-primary" href="{% url 'budget:expense_create' %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Записать трату</a>
+</div>
+{% endif %}
+{% endblock %}

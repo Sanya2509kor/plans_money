@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{% if category %}Изменить категорию{% else %}Новая категория{% endif %} — Конвертик{% endblock %}
+{% block body_class %}has-save-bar{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="icon-btn" href="{{ back_url }}" aria-label="Назад"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <h1 class="topbar__title">{% if category %}Категория{% else %}Новая категория{% endif %}</h1>
+  {% if category and can_delete %}
+  <a class="icon-btn icon-btn--danger" href="{% url 'budget:category_delete' category.pk %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" aria-label="Удалить категорию" title="Удалить категорию"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></a>
+  {% else %}
+  <span class="topbar__spacer"></span>
+  {% endif %}
+</header>
+
+<main class="page page--form" id="main">
+  <form class="form" method="post" action="" id="category-form" novalidate data-submit-once>
+    {% csrf_token %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+    <section class="form-section">
+      <div class="field{% if form.name.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.name.id_for_label }}">Название</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p class="field__error" role="alert">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field{% if form.emoji.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.emoji.id_for_label }}">Значок</label>
+        <div class="emoji-row">
+          <span class="emoji-preview" data-emoji-preview aria-hidden="true">{{ form.emoji.value|default:"🛒" }}</span>
+          {{ form.emoji }}
+        </div>
+        <div class="emoji-presets" role="group" aria-label="Готовые значки">
+          {% for e in emoji_presets %}
+          <button type="button" class="emoji-btn" data-emoji-set="{{ e }}" data-emoji-target="{{ form.emoji.id_for_label }}" aria-label="Выбрать значок {{ e }}">{{ e }}</button>
+          {% endfor %}
+        </div>
+        <p class="field__hint">Нажмите на готовый значок или вставьте свой символ в поле выше.</p>
+        {% if form.emoji.errors %}<p class="field__error" role="alert">{{ form.emoji.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field{% if form.color.errors %} has-error{% endif %}">
+        <span class="field__label" id="color-label">Цвет</span>
+        <div class="swatches" role="radiogroup" aria-labelledby="color-label">
+          {% for radio in form.color %}
+          <label class="swatch" style="--c: {{ radio.data.value }}" title="{{ radio.data.value }}">
+            {{ radio.tag }}<span class="swatch__dot" aria-hidden="true"></span>
+          </label>
+          {% endfor %}
+        </div>
+        <p class="field__hint">Цвет используется в графиках, списках и календаре.</p>
+        {% if form.color.errors %}<p class="field__error" role="alert">{{ form.color.errors.0 }}</p>{% endif %}
+      </div>
+    </section>
+  </form>
+
+  {% if category %}
+  <section class="form-section" aria-labelledby="category-manage-title">
+    <h2 class="form-section__title" id="category-manage-title">Управление категорией</h2>
+    <div class="danger-zone">
+      {% if can_delete %}
+      <a class="btn btn-danger-ghost btn-block" href="{% url 'budget:category_delete' category.pk %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Удалить категорию</a>
+      <p class="field__hint">Удалить можно только категорию, которую ещё не использовали в тратах и планах.</p>
+      {% else %}
+      <p class="field__hint">Категория уже используется в тратах или плане, поэтому удалить её нельзя — можно только скрыть, история сохранится.</p>
+      {% endif %}
+      <form method="post" action="{% url 'budget:category_toggle' category.pk %}">
+        {% csrf_token %}
+        {% if category.is_archived %}
+        <button type="submit" class="btn btn-soft btn-block"><svg class="ico" aria-hidden="true"><use href="#i-rotate"/></svg> Вернуть категорию</button>
+        {% else %}
+        <button type="submit" class="btn btn-soft btn-block"><svg class="ico" aria-hidden="true"><use href="#i-archive"/></svg> Скрыть категорию</button>
+        {% endif %}
+      </form>
+      <p class="field__hint">{% if category.is_archived %}Сейчас категория скрыта. После возврата она снова появится при вводе трат.{% else %}Скрытая категория пропадёт из выбора при вводе трат и из плана на текущий и будущие месяцы. Прошлые траты и планы останутся на месте.{% endif %}</p>
+    </div>
+  </section>
+  {% endif %}
+</main>
+
+<div class="save-bar">
+  <button class="btn btn-primary btn-block btn-lg" type="submit" form="category-form"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> {% if category %}Сохранить категорию{% else %}Добавить категорию{% endif %}</button>
+</div>
+{% endblock %}

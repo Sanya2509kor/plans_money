@@ -1,0 +1,96 @@
+{% extends "budget/base.html" %}
+{% load budget_extras %}
+{% block title %}Конверты — Конвертик{% endblock %}
+{% block page_content %}
+<header class="tab-head">
+  <div>
+    <span class="eyebrow">Общая копилка семьи</span>
+    <h1 class="page-title">Конверты</h1>
+  </div>
+  <div class="tab-head__actions">
+    {% if membership.is_admin %}
+    <a class="icon-btn icon-btn--accent" href="{% url 'budget:envelope_create' %}" aria-label="Новый конверт" title="Новый конверт"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></a>
+    {% endif %}
+  </div>
+</header>
+
+<section class="hero" aria-label="Итого по всем конвертам">
+  <div class="hero__glow hero__glow--a" aria-hidden="true"></div>
+  <div class="hero__glow hero__glow--b" aria-hidden="true"></div>
+  <div class="hero__top">
+    <div class="hero__head">
+      <span class="hero__label">Во всех конвертах</span>
+      <span class="hero__badge">общий баланс</span>
+    </div>
+    <div class="hero__balance">{{ total_balance|money:currency }}</div>
+  </div>
+  <div class="hero__stats">
+    <div class="hero__stat">
+      <span class="hero__stat-label">Пополнено всего</span>
+      <strong>{% if total_contributed %}+{% endif %}{{ total_contributed|money:currency }}</strong>
+    </div>
+    <div class="hero__stat">
+      <span class="hero__stat-label">Потрачено всего</span>
+      <strong>{% if total_spent %}−{% endif %}{{ total_spent|money:currency }}</strong>
+    </div>
+  </div>
+</section>
+
+<div class="env-list">
+  {% for env in envelopes %}
+  <article class="card env-card" style="--c: {{ env.color }}">
+    <a class="env-card__head" href="{% url 'budget:envelope_detail' env.id %}">
+      <span class="env-card__ico" aria-hidden="true">{{ env.emoji }}</span>
+      <span class="env-card__titles">
+        <span class="env-card__name">{{ env.name }}{% if env.is_default %} <em class="tag">основной</em>{% endif %}</span>
+        {% if env.note %}<span class="env-card__note">{{ env.note }}</span>{% endif %}
+      </span>
+      <svg class="ico env-card__chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </a>
+
+    <div class="env-card__balance-row">
+      <div>
+        <span class="env-card__label">Сейчас в конверте</span>
+        <strong class="env-card__balance{% if env.balance < 0 %} text-danger{% endif %}">{{ env.balance|money:currency }}</strong>
+      </div>
+      <div class="env-card__meta">
+        <span>Пополнено <strong>+{{ env.contributed|money:currency }}</strong></span>
+        <span>Потрачено <strong>−{{ env.spent|money:currency }}</strong></span>
+      </div>
+    </div>
+
+    {% if env.goal_amount %}
+    <div class="env-card__goal">
+      <div class="env-card__goal-top">
+        <span>Цель: {{ env.goal_amount|money:currency }}</span>
+        {% if env.goal_reached %}
+        <span class="tag tag--success">Цель достигнута 🎉</span>
+        {% else %}
+        <span>Осталось {{ env.goal_left|money:currency }} · {{ env.goal_pct_int }}%</span>
+        {% endif %}
+      </div>
+      <div class="progress progress--sm {% if env.goal_reached %}progress--success{% endif %}" style="--bar: {{ env.color }}"><span style="width: {{ env.goal_pct_str }}%"></span></div>
+    </div>
+    {% endif %}
+
+    <div class="env-card__actions">
+      <a class="btn btn-soft btn-sm" href="{% url 'budget:contribution_create' %}?envelope={{ env.id }}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Пополнить</a>
+      <a class="btn btn-soft btn-sm" href="{% url 'budget:expense_create' %}?envelope={{ env.id }}&next={{ request.path|urlencode }}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg> Трата</a>
+      <a class="icon-btn env-card__more" href="{% url 'budget:envelope_detail' env.id %}" aria-label="Открыть конверт «{{ env.name }}»" title="Открыть конверт"><svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    </div>
+  </article>
+  {% empty %}
+  <div class="card empty-state">
+    <span class="empty-state__emoji" aria-hidden="true">✉️</span>
+    <p class="empty-state__title">Конвертов пока нет</p>
+    <p class="empty-state__text">Создайте первый конверт — например, «Отпуск» или «Ремонт».</p>
+  </div>
+  {% endfor %}
+</div>
+
+{% if membership.is_admin %}
+<a class="btn btn-ghost btn-block" href="{% url 'budget:envelope_create' %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Новый конверт</a>
+{% else %}
+<p class="page-note">Новые конверты создаёт организатор семьи, а пополнять их и тратить из них может каждый участник.</p>
+{% endif %}
+{% endblock %}

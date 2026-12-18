@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Доступ запрещён — Конвертик{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block body %}
+<main class="auth" id="main">
+  <div class="card error-page">
+    <span class="error-page__code">403</span>
+    <h1 class="error-page__title">Сюда нельзя</h1>
+    <p class="error-page__text">{% if exception %}{{ exception }}{% else %}У вас нет доступа к этой странице.{% endif %}</p>
+    <div class="error-page__actions">
+      <a class="btn btn-primary btn-block" href="{% url 'budget:dashboard' %}">На главную</a>
+      {% if not user.is_authenticated %}<a class="btn btn-soft btn-block" href="{% url 'accounts:login' %}">Войти</a>{% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

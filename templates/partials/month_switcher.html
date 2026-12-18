@@ -1,0 +1,17 @@
+{% load budget_extras %}
+<div class="month-switch" role="group" aria-label="Выбор месяца">
+  <a class="month-switch__btn" href="{% query_replace month=prev_param day=None %}" aria-label="Предыдущий месяц" title="Предыдущий месяц">
+    <svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+  </a>
+  <div class="month-switch__label">
+    <strong class="month-switch__title">{{ month_title }}</strong>
+    {% if is_current_month %}
+    <span class="month-switch__now">текущий месяц</span>
+    {% else %}
+    <a class="month-switch__back" href="{% query_replace month=None day=None %}">К текущему месяцу</a>
+    {% endif %}
+  </div>
+  <a class="month-switch__btn" href="{% query_replace month=next_param day=None %}" aria-label="Следующий месяц" title="Следующий месяц">
+    <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+  </a>
+</div>

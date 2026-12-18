@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена — Конвертик{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block body %}
+<main class="auth" id="main">
+  <div class="card error-page">
+    <span class="error-page__code">404</span>
+    <h1 class="error-page__title">Такой страницы нет</h1>
+    <p class="error-page__text">Возможно, ссылка устарела или в адресе опечатка. Вернитесь к бюджету семьи — там всё на месте.</p>
+    <div class="error-page__actions">
+      <a class="btn btn-primary btn-block" href="{% url 'budget:dashboard' %}">На главную</a>
+      <a class="btn btn-soft btn-block" href="{% url 'accounts:login' %}">Ко входу</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

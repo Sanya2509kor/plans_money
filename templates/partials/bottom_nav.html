@@ -1,0 +1,24 @@
+{% with tab=active_tab|default:'' %}
+<nav class="bottom-nav" aria-label="Основная навигация">
+  <a class="nav-item{% if tab == 'overview' %} is-active{% endif %}" href="{% url 'budget:dashboard' %}"{% if tab == 'overview' %} aria-current="page"{% endif %}>
+    <svg class="ico" aria-hidden="true"><use href="#i-home"/></svg>
+    <span>Обзор</span>
+  </a>
+  <a class="nav-item{% if tab == 'expenses' %} is-active{% endif %}" href="{% url 'budget:expense_list' %}"{% if tab == 'expenses' %} aria-current="page"{% endif %}>
+    <svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>
+    <span>Траты</span>
+  </a>
+  <a class="nav-item{% if tab == 'plan' %} is-active{% endif %}" href="{% url 'budget:plan' %}"{% if tab == 'plan' %} aria-current="page"{% endif %}>
+    <svg class="ico" aria-hidden="true"><use href="#i-pie"/></svg>
+    <span>План</span>
+  </a>
+  <a class="nav-item{% if tab == 'envelopes' %} is-active{% endif %}" href="{% url 'budget:envelope_list' %}"{% if tab == 'envelopes' %} aria-current="page"{% endif %}>
+    <svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>
+    <span>Конверты</span>
+  </a>
+  <a class="nav-item{% if tab == 'family' %} is-active{% endif %}" href="{% url 'budget:family' %}"{% if tab == 'family' %} aria-current="page"{% endif %}>
+    <svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>
+    <span>Семья</span>
+  </a>
+</nav>
+{% endwith %}

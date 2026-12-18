@@ -1,0 +1,108 @@
+{% extends "budget/base.html" %}
+{% load budget_extras %}
+{% block title %}Календарь трат — {{ month_title }} — Конвертик{% endblock %}
+{% block page_content %}
+<header class="tab-head">
+  <div>
+    <span class="eyebrow">Расходы по дням</span>
+    <h1 class="page-title">Календарь трат</h1>
+  </div>
+  <div class="tab-head__actions">
+    <a class="icon-btn icon-btn--accent" href="{% url 'budget:expense_create' %}?date={% if calendar_selected and not calendar_selected.is_future %}{{ calendar_selected.iso }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}&next={{ request.get_full_path|urlencode }}" aria-label="Добавить трату" title="Добавить трату"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></a>
+  </div>
+</header>
+
+{% include "partials/month_switcher.html" %}
+
+<section class="card calendar-card" aria-label="Календарь трат за {{ month_title }}">
+  <div class="cal-weekdays" aria-hidden="true">
+    {% for w in weekdays_short %}<span>{{ w }}</span>{% endfor %}
+  </div>
+  <div class="cal-grid">
+    {% for week in weeks %}
+      {% for cell in week %}
+        {% if cell %}
+          {% if cell.is_future %}
+          <span class="cal-cell cal-cell--future l{{ cell.level }}{% if cell.is_today %} is-today{% endif %}" aria-label="{{ cell.day }} число, этот день ещё не наступил">
+            <span class="cal-cell__num">{{ cell.day }}</span>
+          </span>
+          {% else %}
+          <a class="cal-cell l{{ cell.level }}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}" href="{% query_replace month=month_param day=cell.iso %}" aria-label="{{ cell.day }} число{% if cell.amount %}: {{ cell.amount|money:currency }}, {{ cell.count }} {{ cell.count|ru_plural:'трата,траты,трат' }}{% else %}: без трат{% endif %}"{% if cell.is_selected %} aria-current="date"{% endif %}>
+            <span class="cal-cell__num">{{ cell.day }}</span>
+            {% if cell.amount_compact %}<span class="cal-cell__amount">{{ cell.amount_compact }}</span>{% endif %}
+          </a>
+          {% endif %}
+        {% else %}
+        <span class="cal-cell cal-cell--empty" aria-hidden="true"></span>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+  </div>
+  <div class="cal-legend" aria-hidden="true">
+    <span class="cal-legend__label">Меньше</span>
+    <i class="cal-legend__dot l0"></i>
+    <i class="cal-legend__dot l1"></i>
+    <i class="cal-legend__dot l2"></i>
+    <i class="cal-legend__dot l3"></i>
+    <i class="cal-legend__dot l4"></i>
+    <span class="cal-legend__label">Больше</span>
+  </div>
+</section>
+
+<p class="cal-total-line">За {{ month_title|lower }}: <strong>{{ calendar_month_total|money:currency }}</strong> · {{ calendar_month_count }} {{ calendar_month_count|ru_plural:"трата,траты,трат" }}</p>
+
+{% if calendar_selected %}
+<section class="day-detail" aria-labelledby="day-title">
+  <div class="day-detail__head">
+    <div>
+      <span class="eyebrow">{% if calendar_selected.is_today %}Сегодня{% else %}Выбранный день{% endif %}</span>
+      <h2 class="day-detail__title" id="day-title">{{ calendar_selected.label }}, <span>{{ calendar_selected.weekday }}</span></h2>
+    </div>
+    <span class="day-detail__total">{{ calendar_selected.total|money:currency }}</span>
+  </div>
+
+  <div class="day-nav">
+    {% if calendar_selected.prev_day_iso %}
+    <a class="day-nav__btn" href="{% query_replace month=month_param day=calendar_selected.prev_day_iso %}"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg> {{ calendar_selected.prev_day_label }}</a>
+    {% else %}<span></span>{% endif %}
+    {% if calendar_selected.next_day_iso %}
+    <a class="day-nav__btn" href="{% query_replace month=month_param day=calendar_selected.next_day_iso %}">{{ calendar_selected.next_day_label }} <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    {% endif %}
+  </div>
+
+  {% if calendar_selected.expenses %}
+  <div class="card ops">
+    {% for e in calendar_selected.expenses %}
+    <a class="op" href="{% url 'budget:expense_edit' e.pk %}?next={{ request.get_full_path|urlencode }}">
+      <span class="op__ico" style="--c: {{ e.category.color }}" aria-hidden="true">{{ e.category.emoji }}</span>
+      <span class="op__main">
+        <span class="op__title">{{ e.comment|default:e.category.name }}</span>
+        <span class="op__sub">{{ e.member.name }}{% if e.comment %} · {{ e.category.name }}{% endif %} · {{ e.envelope.emoji }} {{ e.envelope.name }}</span>
+      </span>
+      <span class="op__amount">−{{ e.amount|money:currency }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty-state empty-state--sm">
+    <span class="empty-state__emoji" aria-hidden="true">🌿</span>
+    <p class="empty-state__title">В этот день трат нет</p>
+    <p class="empty-state__text">{% if calendar_selected.is_future %}Этот день ещё не наступил.{% else %}Значит, день прошёл без расходов — или траты просто не записаны.{% endif %}</p>
+  </div>
+  {% endif %}
+
+  {% if not calendar_selected.is_future %}
+  <a class="btn btn-soft btn-block" href="{% url 'budget:expense_create' %}?date={{ calendar_selected.iso }}&next={{ request.get_full_path|urlencode }}">
+    <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Добавить трату за {{ calendar_selected.label }}
+  </a>
+  {% endif %}
+</section>
+{% else %}
+<div class="card empty-state">
+  <span class="empty-state__emoji" aria-hidden="true">📅</span>
+  <p class="empty-state__title">В {{ month_in }} трат не было</p>
+  <p class="empty-state__text">Выберите другой месяц или добавьте первую трату — календарь раскрасит дни по размеру расходов.</p>
+  <a class="btn btn-primary" href="{% url 'budget:expense_create' %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Записать трату</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Конвертик{% endblock %}
+{% block body_class %}has-save-bar{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="icon-btn" href="{{ cancel_url }}" aria-label="Назад"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <span class="topbar__title">{{ eyebrow }}</span>
+  <span class="topbar__spacer"></span>
+</header>
+
+<main class="page page--form" id="main">
+  <div class="confirm-card">
+    <div class="confirm-card__ico" style="--c: {{ object_color }}" aria-hidden="true">{{ object_emoji }}</div>
+    <h1 class="confirm-card__title">{{ title }}</h1>
+    <p class="confirm-card__object">{{ object_title }}</p>
+    {% if object_meta %}<p class="confirm-card__meta">{{ object_meta }}</p>{% endif %}
+    <p class="confirm-card__text">{{ message }}</p>
+  </div>
+</main>
+
+<form class="save-bar save-bar--split" method="post" action="" data-submit-once>
+  {% csrf_token %}
+  <a class="btn btn-soft btn-lg" href="{{ cancel_url }}">Отмена</a>
+  <button class="btn btn-danger btn-lg" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> {{ confirm_label }}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "budget/base.html" %}
+{% load budget_extras %}
+{% block title %}Семья — Конвертик{% endblock %}
+{% block page_content %}
+<header class="tab-head">
+  <div>
+    <span class="eyebrow">{{ members_count }} {{ members_count|ru_plural:"участник,участника,участников" }} в семье</span>
+    <h1 class="page-title">{{ family.name }}</h1>
+  </div>
+  <div class="tab-head__actions">
+    {% if membership.is_admin %}
+    <a class="icon-btn" href="{% url 'budget:family_settings' %}" aria-label="Настройки семьи" title="Настройки семьи"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></a>
+    {% endif %}
+  </div>
+</header>
+
+<section class="card invite-card" aria-labelledby="invite-title">
+  <span class="eyebrow" id="invite-title">Код приглашения</span>
+  <p class="invite-card__hint">Отправьте код близким — пусть присоединятся к семейному бюджету. Код действует, пока организатор не обновит его.</p>
+  <div class="invite-card__code-row">
+    <code class="invite-code" id="invite-code">{{ family.invite_code }}</code>
+    <button type="button" class="btn btn-primary btn-sm" data-copy="{{ family.invite_code }}" data-copy-toast="Код приглашения скопирован"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Копировать</button>
+  </div>
+  <button type="button" class="btn btn-soft btn-block" data-share-text="{{ share_text }}" data-share-url="{{ share_url }}" data-share-title="Приглашение в «Конвертик»"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> Поделиться приглашением</button>
+</section>
+
+{% include "partials/month_switcher.html" %}
+<p class="page-note page-note--top">Кто сколько потратил и пополнил за {{ month_title|lower }}.</p>
+
+<div class="member-cards">
+  {% for m in member_stats %}
+  <article class="card member-card{% if not m.is_current %} member-card--former{% endif %}">
+    <div class="member-card__head">
+      <span class="avatar avatar--lg" style="--avatar: {{ m.user.avatar_color }}" aria-hidden="true">{{ m.user.initials }}</span>
+      <div class="member-card__who">
+        <div class="member-card__name">
+          {{ m.user.name }}
+          {% if m.user_id == user.pk %}<em class="you-tag">вы</em>{% endif %}
+          {% if m.is_admin %}<em class="tag tag--accent">организатор</em>{% endif %}
+          {% if not m.is_current %}<em class="tag tag--muted">бывший участник</em>{% endif %}
+        </div>
+        <span class="member-card__email">{{ m.user.email }}</span>
+      </div>
+      {% if membership.is_admin and m.is_current and m.user_id != user.pk %}
+      <form method="post" action="{% url 'budget:member_remove' m.user_id %}" data-confirm="Исключить «{{ m.user.name }}» из семьи? Прошлые траты и пополнения сохранятся, но участник потеряет доступ к бюджету семьи.">
+        {% csrf_token %}
+        <button type="submit" class="icon-btn icon-btn--danger" aria-label="Исключить участника «{{ m.user.name }}»" title="Исключить из семьи"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="member-card__stats">
+      <div class="mstat">
+        <span class="mstat__label">Потрачено</span>
+        <strong>{{ m.spent|money:currency }}</strong>
+      </div>
+      <div class="mstat">
+        <span class="mstat__label">Пополнено</span>
+        <strong class="text-success">+{{ m.contributed|money:currency }}</strong>
+      </div>
+      <div class="mstat">
+        <span class="mstat__label">Доля трат</span>
+        <strong>{{ m.share_label }}</strong>
+      </div>
+    </div>
+
+    {% if m.categories %}
+    <div class="member-card__cats">
+      <span class="member-card__cats-title">На что тратил{% if m.is_current %}{% else %} (за месяц){% endif %}</span>
+      {% for c in m.categories %}
+      <div class="mcat">
+        <span class="cat-ico cat-ico--sm" style="--c: {{ c.color }}" aria-hidden="true"><span>{{ c.emoji }}</span></span>
+        <span class="mcat__name">{{ c.name }}</span>
+        <span class="mcat__count">{{ c.count }} {{ c.count|ru_plural:"трата,траты,трат" }}</span>
+        <strong class="mcat__amount">{{ c.total|money:currency }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="member-card__none">За этот месяц трат нет — всё впереди.</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+<section class="section" aria-labelledby="manage-title">
+  <div class="section-head">
+    <h2 class="section-title" id="manage-title">Управление</h2>
+  </div>
+  <div class="card menu-list">
+    {% if membership.is_admin %}
+    <a class="menu-item" href="{% url 'budget:category_list' %}">
+      <span class="menu-item__ico" aria-hidden="true">🏷️</span>
+      <span class="menu-item__text"><strong>Категории трат</strong><small>{{ categories_count }} активных · добавить, изменить, скрыть</small></span>
+      <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </a>
+    <a class="menu-item" href="{% url 'budget:family_settings' %}">
+      <span class="menu-item__ico" aria-hidden="true">⚙️</span>
+      <span class="menu-item__text"><strong>Настройки семьи</strong><small>Название, валюта, код приглашения</small></span>
+      <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </a>
+    {% endif %}
+    <a class="menu-item" href="{% url 'accounts:profile' %}">
+      <span class="menu-item__ico" aria-hidden="true">👤</span>
+      <span class="menu-item__text"><strong>Мой профиль</strong><small>Имя, email, пароль, тема оформления</small></span>
+      <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </a>
+  </div>
+  {% if not membership.is_admin %}
+  <p class="page-note">Категории, конверты и настройки семьи меняет организатор. Записывать траты, пополнять конверты и вести план могут все участники.</p>
+  {% endif %}
+</section>
+
+{% if not sole_admin %}
+<section class="section">
+  <form method="post" action="{% url 'budget:family_leave' %}" data-confirm="{% if membership.is_admin %}Покинуть семью «{{ family.name }}»? Организатором станет следующий участник, а вы потеряете доступ к бюджету семьи.{% else %}Покинуть семью «{{ family.name }}»? Вы потеряете доступ к бюджету, но ваши прошлые записи останутся в семье.{% endif %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger-ghost btn-block"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> Покинуть семью</button>
+  </form>
+  {% if membership.is_admin %}
+  <p class="page-note">Вы организатор: при выходе права перейдут следующему участнику по времени вступления.</p>
+  {% endif %}
+</section>
+{% else %}
+<p class="page-note">Вы единственный участник семьи, поэтому покинуть её пока нельзя. Пригласите близких по коду выше — тогда сможете выйти или передать права.</p>
+{% endif %}
+{% endblock %}

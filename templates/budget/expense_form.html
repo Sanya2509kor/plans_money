@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load budget_extras %}
+{% block title %}{% if expense %}Редактировать трату{% else %}Новая трата{% endif %} — Конвертик{% endblock %}
+{% block body_class %}has-save-bar{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="icon-btn" href="{{ back_url }}" aria-label="Назад"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <h1 class="topbar__title">{% if expense %}Редактировать трату{% else %}Новая трата{% endif %}</h1>
+  {% if expense %}
+  <a class="icon-btn icon-btn--danger" href="{% url 'budget:expense_delete' expense.pk %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" aria-label="Удалить трату" title="Удалить трату"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></a>
+  {% else %}
+  <span class="topbar__spacer"></span>
+  {% endif %}
+</header>
+
+<main class="page page--form" id="main">
+  <form class="form" method="post" action="" id="expense-form" novalidate data-submit-once>
+    {% csrf_token %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    {% if form.non_field_errors %}
+    <div class="form-errors" role="alert">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}</div>
+    {% endif %}
+
+    <section class="amount-card{% if form.amount.errors %} has-error{% endif %}" aria-labelledby="amount-label">
+      <label class="amount-card__label" id="amount-label" for="{{ form.amount.id_for_label }}">Сумма</label>
+      <div class="amount-box">
+        <input class="amount-box__input" type="text" name="amount" id="{{ form.amount.id_for_label }}" value="{{ form.amount.value|input_amount }}" inputmode="decimal" autocomplete="off" placeholder="0" required{% if not expense %} autofocus{% endif %}{% if form.amount.errors %} aria-invalid="true" aria-describedby="amount-hint"{% endif %}>
+        <span class="amount-box__cur" aria-hidden="true">{{ currency }}</span>
+      </div>
+      {% if form.amount.errors %}
+      <p class="field__error" id="amount-hint" role="alert">{{ form.amount.errors.0 }}</p>
+      {% else %}
+      <p class="amount-card__hint" id="amount-hint">Копейки — через запятую: например, 1500,50</p>
+      {% endif %}
+    </section>
+
+    <section class="form-section{% if form.category.errors %} has-error{% endif %}" aria-labelledby="cat-section-title">
+      <div class="form-section__head">
+        <h2 class="form-section__title" id="cat-section-title">Категория</h2>
+        {% if membership.is_admin %}
+        <a class="link link--sm" href="{% url 'budget:category_create' %}?next={{ request.get_full_path|urlencode }}">＋ Своя категория</a>
+        {% endif %}
+      </div>
+      {% if form.category.errors %}<p class="field__error" role="alert">{{ form.category.errors.0 }}</p>{% endif %}
+      <div class="cat-grid" role="radiogroup" aria-labelledby="cat-section-title">
+        {% for c in form.category_choices %}
+        <label class="cat-option" style="--c: {{ c.color }}">
+          <input type="radio" name="category" value="{{ c.pk }}"{% if form.category.value|stringformat:"s" == c.pk|stringformat:"s" %} checked{% endif %}>
+          <span class="cat-option__ico" aria-hidden="true">{{ c.emoji }}</span>
+          <span class="cat-option__name">{{ c.name }}{% if c.is_archived %} <small>(скрыта)</small>{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="date-section-title">
+      <h2 class="form-section__title" id="date-section-title">Когда</h2>
+      <div class="date-row">
+        <div class="field field--grow{% if form.spent_at.errors %} has-error{% endif %}">
+          <label class="sr-only" for="{{ form.spent_at.id_for_label }}">Дата траты</label>
+          {{ form.spent_at }}
+          {% if form.spent_at.errors %}<p class="field__error" role="alert">{{ form.spent_at.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="date-shortcuts" role="group" aria-label="Быстрый выбор даты">
+          <button type="button" class="chip-btn" data-date-shortcut="0" data-date-target="{{ form.spent_at.id_for_label }}">Сегодня</button>
+          <button type="button" class="chip-btn" data-date-shortcut="-1" data-date-target="{{ form.spent_at.id_for_label }}">Вчера</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="details-section-title">
+      <h2 class="form-section__title" id="details-section-title">Детали</h2>
+      <div class="field-row">
+        <div class="field{% if form.member.errors %} has-error{% endif %}">
+          <label class="field__label" for="{{ form.member.id_for_label }}">{{ form.member.label }}</label>
+          <div class="select-wrap">
+            {{ form.member }}
+            <svg class="ico select-wrap__ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </div>
+          {% if form.member.errors %}<p class="field__error" role="alert">{{ form.member.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="field{% if form.envelope.errors %} has-error{% endif %}">
+          <label class="field__label" for="{{ form.envelope.id_for_label }}">{{ form.envelope.label }}</label>
+          <div class="select-wrap">
+            {{ form.envelope }}
+            <svg class="ico select-wrap__ico" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </div>
+          {% if form.envelope.errors %}<p class="field__error" role="alert">{{ form.envelope.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="field{% if form.comment.errors %} has-error{% endif %}">
+        <label class="field__label" for="{{ form.comment.id_for_label }}">{{ form.comment.label }} <span class="field__optional">необязательно</span></label>
+        {{ form.comment }}
+        {% if form.comment.errors %}<p class="field__error" role="alert">{{ form.comment.errors.0 }}</p>{% endif %}
+      </div>
+    </section>
+  </form>
+</main>
+
+<div class="save-bar">
+  <button class="btn btn-primary btn-block btn-lg" type="submit" form="expense-form">
+    <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>
+    {% if expense %}Сохранить изменения{% else %}Записать трату{% endif %}
+  </button>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Вход — Конвертик{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block body %}
+<main class="auth" id="main">
+  <div class="auth__brand">
+    <a class="brand" href="{% url 'accounts:login' %}">
+      <span class="brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-mail"/></svg></span>
+      <span class="brand__name">Конвертик</span>
+    </a>
+    <p class="auth__tagline">Семейный бюджет, который всегда в кармане: траты, план на месяц и общие конверты.</p>
+  </div>
+
+  <form class="card auth__card" method="post" action="{% url 'accounts:login' %}" novalidate data-submit-once>
+    {% csrf_token %}
+    <h1 class="auth__title">С возвращением 👋</h1>
+    <p class="auth__subtitle">Войдите, чтобы увидеть бюджет семьи.</p>
+
+    {% if form.non_field_errors %}
+    <div class="form-errors" role="alert">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}</div>
+    {% endif %}
+
+    <div class="field{% if form.username.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.username.id_for_label }}">Email</label>
+      {{ form.username }}
+      {% if form.username.errors %}<p class="field__error" role="alert">{{ form.username.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if form.password.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.password.id_for_label }}">Пароль</label>
+      {{ form.password }}
+      {% if form.password.errors %}<p class="field__error" role="alert">{{ form.password.errors.0 }}</p>{% endif %}
+    </div>
+
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button class="btn btn-primary btn-block btn-lg" type="submit">Войти</button>
+
+    <p class="auth__switch">Впервые здесь? <a class="link" href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Создать аккаунт</a></p>
+  </form>
+
+  <p class="auth__foot">Деньги под контролем — у всей семьи.</p>
+</main>
+{% endblock %}

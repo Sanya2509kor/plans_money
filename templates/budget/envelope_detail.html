@@ -1,0 +1,109 @@
+{% extends "budget/base.html" %}
+{% load budget_extras %}
+{% block title %}{{ name }} — Конверты — Конвертик{% endblock %}
+{% block page_content %}
+<header class="topbar topbar--inpage">
+  <a class="icon-btn" href="{% url 'budget:envelope_list' %}" aria-label="К конвертам"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+  <span class="topbar__title">{{ name }}</span>
+  <div class="topbar__actions">
+    {% if membership.is_admin %}
+    <a class="icon-btn" href="{% url 'budget:envelope_edit' id %}" aria-label="Изменить конверт" title="Изменить конверт"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></a>
+    {% if can_delete %}
+    <a class="icon-btn icon-btn--danger" href="{% url 'budget:envelope_delete' id %}" aria-label="Удалить конверт" title="Удалить конверт"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></a>
+    {% endif %}
+    {% endif %}
+  </div>
+</header>
+
+<section class="env-hero" style="--c: {{ color }}">
+  <div class="env-hero__top">
+    <span class="env-hero__ico" aria-hidden="true">{{ emoji }}</span>
+    <div>
+      <span class="env-hero__label">В конверте сейчас</span>
+      <div class="env-hero__balance{% if balance < 0 %} text-danger{% endif %}">{{ balance|money:currency }}</div>
+    </div>
+  </div>
+  {% if is_default %}<p class="env-hero__note">Основной конверт семьи — сюда удобно складывать общие деньги.</p>
+  {% elif note %}<p class="env-hero__note">{{ note }}</p>{% endif %}
+  <div class="env-hero__stats">
+    <div><span>Пополнено</span><strong>+{{ contributed|money:currency }}</strong></div>
+    <div><span>Потрачено</span><strong>−{{ spent|money:currency }}</strong></div>
+  </div>
+  {% if goal_amount %}
+  <div class="env-hero__goal">
+    <div class="env-hero__goal-top">
+      <span>Цель: {{ goal_amount|money:currency }}</span>
+      {% if goal_reached %}
+      <span class="tag tag--success">Цель достигнута 🎉</span>
+      {% else %}
+      <span>Осталось {{ goal_left|money:currency }} · {{ goal_pct_int }}%</span>
+      {% endif %}
+    </div>
+    <div class="progress progress--sm {% if goal_reached %}progress--success{% endif %}"><span style="width: {{ goal_pct_str }}%"></span></div>
+  </div>
+  {% endif %}
+  <div class="env-hero__actions">
+    <a class="btn btn-primary btn-lg" href="{% url 'budget:contribution_create' %}?envelope={{ id }}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Пополнить</a>
+    <a class="btn btn-soft btn-lg" href="{% url 'budget:expense_create' %}?envelope={{ id }}&next={{ request.get_full_path|urlencode }}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg> Трата</a>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="contrib-title">
+  <div class="section-head">
+    <h2 class="section-title" id="contrib-title">Пополнения</h2>
+    <span class="section-note">{{ contributions_count }} {{ contributions_count|ru_plural:"пополнение,пополнения,пополнений" }}</span>
+  </div>
+  {% if contributions %}
+  <div class="card ops">
+    {% for c in contributions %}
+    <a class="op" href="{% url 'budget:contribution_edit' c.pk %}?next={{ request.get_full_path|urlencode }}">
+      <span class="op__ico op__ico--income" style="--c: {{ color }}" aria-hidden="true">+</span>
+      <span class="op__main">
+        <span class="op__title">{{ c.comment|default:"Пополнение конверта" }}</span>
+        <span class="op__sub">{{ c.member.name }} · {{ c.contributed_at|date:"j E Y" }}</span>
+      </span>
+      <span class="op__amount op__amount--income">+{{ c.amount|money:currency }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty-state empty-state--sm">
+    <span class="empty-state__emoji" aria-hidden="true">💌</span>
+    <p class="empty-state__title">Пополнений пока нет</p>
+    <p class="empty-state__text">Каждый участник семьи может положить в конверт любую сумму — она сразу появится здесь.</p>
+    <a class="btn btn-primary btn-sm" href="{% url 'budget:contribution_create' %}?envelope={{ id }}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Пополнить конверт</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="section" aria-labelledby="env-exp-title">
+  <div class="section-head">
+    <h2 class="section-title" id="env-exp-title">Траты из конверта</h2>
+    <span class="section-note">{{ expenses_count }} {{ expenses_count|ru_plural:"трата,траты,трат" }}</span>
+  </div>
+  {% if recent_expenses %}
+  <div class="card ops">
+    {% for e in recent_expenses %}
+    <a class="op" href="{% url 'budget:expense_edit' e.pk %}?next={{ request.get_full_path|urlencode }}">
+      <span class="op__ico" style="--c: {{ e.category.color }}" aria-hidden="true">{{ e.category.emoji }}</span>
+      <span class="op__main">
+        <span class="op__title">{{ e.comment|default:e.category.name }}</span>
+        <span class="op__sub">{{ e.member.name }}{% if e.comment %} · {{ e.category.name }}{% endif %} · {{ e.spent_at|date:"j E Y" }}</span>
+      </span>
+      <span class="op__amount">−{{ e.amount|money:currency }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% if expenses_count > recent_expenses|length %}
+  <p class="page-note">Показаны последние {{ recent_expenses|length }} из {{ expenses_count }} трат. <a class="link" href="{% url 'budget:expense_list' %}?envelope={{ id }}">Все траты из конверта</a></p>
+  {% endif %}
+  {% else %}
+  <div class="card empty-state empty-state--sm">
+    <span class="empty-state__emoji" aria-hidden="true">🧾</span>
+    <p class="empty-state__title">Из этого конверта ещё не тратили</p>
+    <p class="empty-state__text">Когда что-то купите, отметьте трату и выберите этот конверт.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block fab %}{% endblock %}
